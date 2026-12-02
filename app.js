@@ -6,16 +6,21 @@ let currentPage = 1;
 const selectedIds = new Set();
 let whitelistMap = {};
 
-const MOCK_DATA = Array.from({ length: 12 }, (_, i) => ({
-  id: "demo_" + (1000 + i),
-  title: "範例風景攝影 #" + (i + 1),
-  album: i % 2 === 0 ? "2026 日本旅行" : "日常隨拍",
-  date_taken: "2026-05-" + String(i + 1).padStart(2, "0") + " 12:00:00",
-  thumb_url: "https://picsum.photos" + i + "/400/300",
-  full_url: "https://backblazeb2.com_" + (1000 + i) + ".webp",
-  width: 2048,
-  height: 1536
-}));
+const MOCK_DATA = Array.from({ length: 12 }, (_, i) => {
+  const num = 1000 + i;
+  const day = String(i + 1).padStart(2, "0");
+  return {
+    id: `demo_${num}`,
+    title: `範例風景攝影 #${i + 1}`,
+    album: i % 2 === 0 ? "2026 日本旅行" : "日常隨拍",
+    date_taken: `2026-05-${day} 12:00:00`,
+    thumb_url: `https://picsum.photos{i}/400/300`,
+    full_url: `https://backblazeb2.com{num}.webp`,
+    width: 2048,
+    height: 1536
+  };
+});
+
 
 async function sha256(message) {
   const msgBuffer = new TextEncoder().encode(message);
