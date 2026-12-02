@@ -6,386 +6,106 @@
   <title>B2 個人圖床管理與外連工具</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --surface: #181b21;
-      --surface-hover: #22262f;
-      --border: #2c313c;
-      --text: #e6e8ec;
-      --text-muted: #9aa0ac;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --accent: #10b981;
-      --danger: #ef4444;
+      --bg: #0f1115; --surface: #181b21; --surface-hover: #22262f;
+      --border: #2c313c; --text: #e6e8ec; --text-muted: #9aa0ac;
+      --primary: #3b82f6; --primary-hover: #2563eb;
+      --accent: #10b981; --danger: #ef4444;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding-bottom: 90px; /* 預留底部懸浮列空間 */
+      background-color: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 90px;
     }
-
-    /* 頂部控制列 */
     header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(15, 17, 21, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      position: sticky; top: 0; z-index: 50; background: rgba(15, 17, 21, 0.92);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 14px 20px;
     }
-
     .header-inner {
-      max-width: 1400px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
+      max-width: 1400px; margin: 0 auto; display: flex; flex-wrap: wrap;
+      gap: 12px; align-items: center; justify-content: space-between;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.1rem;
-    }
-
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; }
     .badge {
-      font-size: 0.75rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 500;
+      font-size: 0.75rem; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-muted); padding: 2px 8px; border-radius: 999px; font-weight: 500;
     }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     input[type="text"], select {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      outline: none;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; outline: none;
     }
-
-    input[type="text"]:focus, select:focus {
-      border-color: var(--primary);
-    }
-
+    input[type="text"]:focus, select:focus { border-color: var(--primary); }
     button {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; cursor: pointer;
+      transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
     }
-
-    button:hover {
-      background: var(--surface-hover);
-      border-color: #3e4554;
-    }
-
-    button.primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-      font-weight: 600;
-    }
-
-    button.primary:hover {
-      background: var(--primary-hover);
-    }
-
-    button.accent {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #06281e;
-      font-weight: 600;
-    }
-
-    button.danger {
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.4);
-    }
-
-    button.danger:hover {
-      background: rgba(239, 68, 68, 0.15);
-    }
-
-    /* 主內容區與網格 */
-    main {
-      max-width: 1400px;
-      margin: 20px auto;
-      padding: 0 20px;
-    }
-
+    button:hover { background: var(--surface-hover); border-color: #3e4554; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    button.danger:hover { background: rgba(239, 68, 68, 0.15); }
+    main { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
     .status-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      flex-wrap: wrap;
-      gap: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; font-size: 0.88rem; color: var(--text-muted); flex-wrap: wrap; gap: 10px;
     }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 16px;
-    }
-
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
     .card {
-      background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      position: relative;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-      display: flex;
-      flex-direction: column;
+      background: var(--surface); border: 2px solid var(--border); border-radius: 10px;
+      overflow: hidden; position: relative; transition: transform 0.15s ease, border-color 0.15s ease;
+      display: flex; flex-direction: column;
     }
-
-    .card:hover {
-      transform: translateY(-2px);
-      border-color: #4b5563;
-    }
-
-    .card.selected {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 1px var(--primary);
-    }
-
-    .thumb-wrap {
-      position: relative;
-      aspect-ratio: 4 / 3;
-      background: #090a0d;
-      overflow: hidden;
-      cursor: pointer;
-    }
-
-    .thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.2s ease;
-    }
-
-    .card:hover .thumb-wrap img {
-      transform: scale(1.03);
-    }
-
-    /* 左上角 Checkbox */
+    .card:hover { transform: translateY(-2px); border-color: #4b5563; }
+    .card.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .thumb-wrap { position: relative; aspect-ratio: 4 / 3; background: #090a0d; overflow: hidden; cursor: pointer; }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s ease; }
+    .card:hover .thumb-wrap img { transform: scale(1.03); }
     .checkbox-overlay {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      z-index: 10;
-      width: 24px;
-      height: 24px;
-      background: rgba(15, 17, 21, 0.75);
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      backdrop-filter: blur(4px);
+      position: absolute; top: 10px; left: 10px; z-index: 10; width: 24px; height: 24px;
+      background: rgba(15, 17, 21, 0.75); border-radius: 6px; display: flex;
+      align-items: center; justify-content: center; backdrop-filter: blur(4px);
     }
-
-    .checkbox-overlay input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      cursor: pointer;
-      accent-color: var(--primary);
-    }
-
-    /* 右上角放大預覽按鈕 */
+    .checkbox-overlay input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
     .preview-btn {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      z-index: 10;
-      padding: 4px 8px;
-      font-size: 0.75rem;
-      background: rgba(15, 17, 21, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #fff;
-      border-radius: 6px;
-      opacity: 0;
-      transition: opacity 0.15s ease;
+      position: absolute; top: 10px; right: 10px; z-index: 10; padding: 4px 8px; font-size: 0.75rem;
+      background: rgba(15, 17, 21, 0.75); border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff; border-radius: 6px; opacity: 0; transition: opacity 0.15s ease;
     }
-
-    .card:hover .preview-btn {
-      opacity: 1;
-    }
-
-    .card-body {
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      flex: 1;
-      justify-content: space-between;
-    }
-
-    .card-title {
-      font-size: 0.88rem;
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .card-meta {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .card-actions {
-      display: flex;
-      gap: 6px;
-      margin-top: 4px;
-    }
-
-    .card-actions button {
-      flex: 1;
-      justify-content: center;
-      padding: 6px 8px;
-      font-size: 0.78rem;
-    }
-
-    /* 分頁列 */
-    .pagination {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      margin-top: 28px;
-    }
-
-    /* 底部多選操作列 */
+    .card:hover .preview-btn { opacity: 1; }
+    .card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: space-between; }
+    .card-title { font-size: 0.88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; }
+    .card-actions { display: flex; gap: 6px; margin-top: 4px; }
+    .card-actions button { flex: 1; justify-content: center; padding: 6px 8px; font-size: 0.78rem; }
+    .pagination { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 28px; }
     .bulk-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(24, 27, 33, 0.96);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      padding: 14px 20px;
-      z-index: 60;
-      transform: translateY(100%);
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      position: fixed; bottom: 0; left: 0; right: 0; background: rgba(24, 27, 33, 0.96);
+      backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 14px 20px; z-index: 60;
+      transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
-
-    .bulk-bar.visible {
-      transform: translateY(0);
-    }
-
+    .bulk-bar.visible { transform: translateY(0); }
     .bulk-inner {
-      max-width: 1400px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      max-width: 1400px; margin: 0 auto; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 12px;
     }
-
-    .bulk-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    /* 燈箱預覽 (Lightbox) */
+    .bulk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .lightbox {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.88);
-      z-index: 100;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88); z-index: 100;
+      display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
     }
-
-    .lightbox.open {
-      display: flex;
-    }
-
-    .lightbox img {
-      max-width: 92vw;
-      max-height: 80vh;
-      border-radius: 8px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-    }
-
-    .lightbox-info {
-      margin-top: 14px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      color: #fff;
-      font-size: 0.9rem;
-    }
-
-    /* Toast 提示訊息 */
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 92vw; max-height: 80vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+    .lightbox-info { margin-top: 14px; display: flex; gap: 12px; align-items: center; color: #fff; font-size: 0.9rem; }
     .toast {
-      position: fixed;
-      top: 76px;
-      right: 20px;
-      background: var(--accent);
-      color: #06281e;
-      font-weight: 600;
-      padding: 10px 18px;
-      border-radius: 8px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-      z-index: 120;
-      opacity: 0;
-      transform: translateY(-10px);
-      pointer-events: none;
-      transition: all 0.2s ease;
+      position: fixed; top: 76px; right: 20px; background: var(--accent); color: #06281e;
+      font-weight: 600; padding: 10px 18px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      z-index: 120; opacity: 0; transform: translateY(-10px); pointer-events: none; transition: all 0.2s ease;
     }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
-
   <header>
     <div class="header-inner">
       <div class="brand">
@@ -394,9 +114,7 @@
       </div>
       <div class="controls">
         <input type="text" id="searchInput" placeholder="搜尋標題或 ID..." />
-        <select id="albumSelect">
-          <option value="ALL">所有相簿 / 分類</option>
-        </select>
+        <select id="albumSelect"><option value="ALL">所有相簿 / 分類</option></select>
         <select id="sortSelect">
           <option value="newest">最新優先</option>
           <option value="oldest">最舊優先</option>
@@ -411,9 +129,7 @@
       <div id="filterStatus">顯示 0 筆結果</div>
       <div id="dataSourceNote"></div>
     </div>
-
     <div class="grid" id="galleryGrid"></div>
-
     <div class="pagination">
       <button id="prevPageBtn">← 上一頁</button>
       <span id="pageIndicator">第 1 / 1 頁</span>
@@ -421,12 +137,9 @@
     </div>
   </main>
 
-  <!-- 底部多選操作列 -->
   <div class="bulk-bar" id="bulkBar">
     <div class="bulk-inner">
-      <div>
-        已勾選 <strong id="selectedCount" style="color: var(--primary); font-size: 1.1rem;">0</strong> 張圖片
-      </div>
+      <div>已勾選 <strong id="selectedCount" style="color: var(--primary); font-size: 1.1rem;">0</strong> 張圖片</div>
       <div class="bulk-actions">
         <button class="primary" onclick="copySelected('url')">📋 複製純網址（Plurk 貼圖）</button>
         <button onclick="copySelected('markdown')">複製 Markdown</button>
@@ -436,7 +149,6 @@
     </div>
   </div>
 
-  <!-- 燈箱大圖預覽（僅主動點擊時才載入 B2 2048px 大圖） -->
   <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
     <img id="lightboxImg" src="" alt="Preview" />
     <div class="lightbox-info">
@@ -446,4 +158,9 @@
     </div>
   </div>
 
-  <!-- 右上角通知 -->
+  <div class="toast" id="toast">已複製到剪貼簿！</div>
+
+  <!-- 引入獨立的 JavaScript 檔案 -->
+  <script src="./app.js"></script>
+</body>
+</html>
