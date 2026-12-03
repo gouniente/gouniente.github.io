@@ -1,0 +1,64 @@
+name: Sync Flickr to Backblaze B2
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Flickr User ID 或帳號網址"
+        required: true
+        default: "83703647@N00"
+        type: string
+      album_target:
+        description: "選填：特定相簿 ID 或網址（留空抓全部公開照）"
+        required: false
+        default: ""
+        type: string
+      max_batch:
+        description: "單次最多搬運張數（建議 80 以內防 429）"
+        required: false
+        default: "80"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 檢出倉庫程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: 安裝依賴套件
+        run: pip install -r requirements.txt
+
+      - name: 執行 Flickr 搬運腳本
+        env:
+          FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
+          B2_BUCKET_NAME: ${{ secrets.B2_BUCKET_NAME }}
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
+          TARGET_USER: ${{ inputs.target }}
+          TARGET_ALBUM: ${{ inputs.album_target }}
+          MAX_BATCH_SIZE: ${{ inputs.max_batch }}
+        run: python sync.py
+
+      - name: 自動提交更新的 images.json
+        run: |
+          git config --local user.email "github-actions[bot]@://github.com"
+          git config --local user.name "github-actions[bot]"
+          if [[ -n $(git status -s data/images.json) ]]; then
+            git add data/images.json
+            git commit -m "chore: sync new Flickr images to B2"
+            git push
+          else
+            echo "沒有新增圖片，略過 commit"
+          fi
