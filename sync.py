@@ -32,6 +32,9 @@ HEADERS = {
 
 
 def flickr_api_call(method, params):
+    if not FLICKR_API_KEY:
+        raise RuntimeError("❌ 找不到 FLICKR_API_KEY！請檢查 GitHub Secrets 名稱是否完全正確（FLICKR_API_KEY）。")
+
     payload = {
         "method": method,
         "api_key": FLICKR_API_KEY,
@@ -39,9 +42,22 @@ def flickr_api_call(method, params):
         "nojsoncallback": 1,
         **params,
     }
-    resp = requests.get(FLICKR_API_URL, params=payload, headers=HEADERS, timeout=20)
-    resp.raise_for_status()
-    data = resp.json()
+    api_headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    resp = requests.get(FLICKR_API_URL, params=payload, headers=api_headers, timeout=25)
+    
+    # 若回傳空白或非 JSON，印出狀態碼與原始內容方便除錯
+    if not resp.text or not resp.text.strip():
+        raise RuntimeError(f"Flickr API 回傳空白內容 (HTTP {resp.status_code})，可能是 GitHub 雲端 IP 暫時被限流。")
+    
+    try:
+        data = resp.json()
+    except Exception:
+        raise RuntimeError(f"Flickr API 回傳非 JSON 格式 (HTTP {resp.status_code}): {resp.text[:300]}")
+
     if data.get("stat") != "ok":
         raise RuntimeError(f"Flickr API 錯誤 ({method}): {data.get('message')}")
     return data
