@@ -1,10 +1,11 @@
+// 等下一步建立好 Cloudflare Worker 後，將網址貼到這裡即可啟用網頁一鍵觸發
 const WORKER_URL = "";
+
 const PAGE_SIZE = 40;
 let allImages = [];
 let filteredImages = [];
 let currentPage = 1;
 const selectedIds = new Set();
-let whitelistMap = {};
 
 const MOCK_DATA = Array.from({ length: 12 }, (_, i) => {
   const num = 1000 + i;
@@ -21,31 +22,9 @@ const MOCK_DATA = Array.from({ length: 12 }, (_, i) => {
   };
 });
 
-
-async function sha256(message) {
-  const msgBuffer = new TextEncoder().encode(message);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-async function loadWhitelist() {
-  try {
-    const res = await fetch("./whitelist.json?t=" + Date.now());
-    if (res.ok) {
-      whitelistMap = await res.json();
-    }
-  } catch (err) {
-    console.warn("尚未建立 whitelist.json");
-  }
-}
-
 async function init() {
-  await loadWhitelist();
-
   try {
-    const res = await fetch("./data/images.json?t=" + Date.now());
+    const res = await fetch(`./data/images.json?t=${Date.now()}`);
     if (!res.ok) throw new Error("No JSON");
     allImages = await res.json();
     const noteEl = document.getElementById("dataSourceNote");
@@ -53,7 +32,7 @@ async function init() {
   } catch (err) {
     allImages = MOCK_DATA;
     const noteEl = document.getElementById("dataSourceNote");
-    if (noteEl) noteEl.textContent = "⚠️ 目前顯示為預覽範例資料（待產生 data/images.json 後自動切換）";
+    if (noteEl) noteEl.textContent = "⚠️ 目前顯示為預覽範例資料（待執行 Actions 產生 data/images.json 後自動切換）";
   }
 
   populateAlbums();
@@ -71,6 +50,7 @@ function setupSyncPanel() {
   if (!saltInput || !targetInput || !badge || !triggerBtn) return;
 
   saltInput.value = localStorage.getItem("flickr_whitelist_salt") || "";
+  targetInput.value = "83703647@N00";
 
   function setBadge(type, text) {
     badge.textContent = text;
@@ -89,7 +69,7 @@ function setupSyncPanel() {
     }
   }
 
-  async function validateInput() {
+  function validateInput() {
     const salt = saltInput.value.trim();
     const rawTarget = targetInput.value.trim();
 
@@ -102,35 +82,17 @@ function setupSyncPanel() {
     badge.style.display = "inline-block";
 
     if (!salt) {
-      setBadge("warn", "⚠️ 請先輸入通行 Salt Key");
+      setBadge("warn", "⚠️ 請輸入通行 Salt Key（Worker 驗證用）");
       triggerBtn.disabled = true;
       return;
     }
 
-    const nsidMatch = rawTarget.match(/\b\d+@N\d+\b/i);
-    const hasWhitelistData = Object.keys(whitelistMap).length > 0;
-
-    if (nsidMatch) {
-      const nsid = nsidMatch[0].toLowerCase();
-      if (!hasWhitelistData) {
-        setBadge("warn", "ℹ️ 尚未建立 whitelist.json，送出後將由後端進行白名單驗證");
-        triggerBtn.disabled = false;
-        return;
-      }
-
-      const hash = await sha256(salt + ":" + nsid);
-      if (whitelistMap[hash]) {
-        setBadge("ok", "✅ 白名單通過：" + whitelistMap[hash] + " (" + nsidMatch[0] + ")");
-        triggerBtn.disabled = false;
-      } else {
-        setBadge("err", "❌ 拒絕：此 Flickr ID 不在白名單內（或 Salt Key 錯誤）");
-        triggerBtn.disabled = true;
-      }
-    } else if (rawTarget.includes("://flickr.com")) {
-      setBadge("warn", "🔍 網址格式正確，送出後將由雲端反查擁有者並比對白名單");
+    const isValidFormat = /\b\d+@N\d+\b/i.test(rawTarget) || rawTarget.includes("://flickr.com");
+    if (isValidFormat) {
+      setBadge("ok", "✅ 格式正確，可送出抓圖任務");
       triggerBtn.disabled = false;
     } else {
-      setBadge("err", "❌ 格式不符：請輸入正確的 Flickr User ID（如 12345678@N00）或 Flickr 網址");
+      setBadge("err", "❌ 格式不符：請輸入 Flickr User ID（如 83703647@N00）或網址");
       triggerBtn.disabled = true;
     }
   }
@@ -141,6 +103,7 @@ function setupSyncPanel() {
   });
 
   targetInput.addEventListener("input", validateInput);
+  validateInput();
 
   triggerBtn.addEventListener("click", async () => {
     const salt = saltInput.value.trim();
@@ -149,10 +112,10 @@ function setupSyncPanel() {
 
     if (!WORKER_URL) {
       alert(
-        "前端輸入與白名單驗證已通過！\n\n" +
-        "目標帳號：" + target + "\n" +
-        "指定相簿：" + (albumTarget || "全部公開照片") + "\n\n" +
-        "目前尚未填入 WORKER_URL，等建立 Cloudflare Worker 並貼上網址後即可正式送出！"
+        "格式驗證通過！\n\n" +
+        `目標帳號：${target}\n` +
+        `指定相簿：${albumTarget || "全部公開照片"}\n\n` +
+        "目前尚未填入 WORKER_URL，你現在可以直接先去 GitHub Actions 分頁按 Run workflow 測試抓圖！"
       );
       return;
     }
@@ -173,12 +136,10 @@ function setupSyncPanel() {
       const data = await res.json();
 
       if (res.ok) {
-        showToast("🚀 任務已送出！雲端正在進行白名單驗證與搬運");
-        targetInput.value = "";
+        showToast("🚀 任務已送出！雲端正在搬運圖片");
         if (albumInput) albumInput.value = "";
-        validateInput();
       } else {
-        alert("觸發失敗：" + (data.error || "Salt Key 錯誤或系統異常"));
+        alert(`觸發失敗：${data.error || "Salt Key 錯誤或系統異常"}`);
       }
     } catch (err) {
       alert("無法連線至觸發伺服器，請檢查網路或 WORKER_URL 設定。");
@@ -223,7 +184,7 @@ function applyFilters() {
   }
 
   const badgeEl = document.getElementById("totalBadge");
-  if (badgeEl) badgeEl.textContent = "共 " + allImages.length + " 張";
+  if (badgeEl) badgeEl.textContent = `共 ${allImages.length} 張`;
   currentPage = 1;
   renderGallery();
 }
@@ -241,11 +202,11 @@ function renderGallery() {
 
   const filterStatus = document.getElementById("filterStatus");
   if (filterStatus) {
-    filterStatus.textContent = "符合條件共 " + filteredImages.length + " 張（本頁顯示 " + pageItems.length + " 張）";
+    filterStatus.textContent = `符合條件共 ${filteredImages.length} 張（本頁顯示 ${pageItems.length} 張）`;
   }
 
   const pageIndicator = document.getElementById("pageIndicator");
-  if (pageIndicator) pageIndicator.textContent = "第 " + currentPage + " / " + totalPages + " 頁";
+  if (pageIndicator) pageIndicator.textContent = `第 ${currentPage} / ${totalPages} 頁`;
 
   const prevBtn = document.getElementById("prevPageBtn");
   const nextBtn = document.getElementById("nextPageBtn");
@@ -255,7 +216,7 @@ function renderGallery() {
   pageItems.forEach(img => {
     const isSelected = selectedIds.has(img.id);
     const card = document.createElement("div");
-    card.className = "card" + (isSelected ? " selected" : "");
+    card.className = `card${isSelected ? " selected" : ""}`;
 
     const thumbWrap = document.createElement("div");
     thumbWrap.className = "thumb-wrap";
@@ -301,7 +262,7 @@ function renderGallery() {
     albumSpan.textContent = img.album || "未分類";
 
     const sizeSpan = document.createElement("span");
-    sizeSpan.textContent = (img.width || 2048) + "px";
+    sizeSpan.textContent = `${img.width || 2048}px`;
 
     metaEl.appendChild(albumSpan);
     metaEl.appendChild(sizeSpan);
@@ -314,46 +275,54 @@ function renderGallery() {
     copyUrlBtn.textContent = "複製網址";
     copyUrlBtn.onclick = () => copySingle(img.full_url);
 
-const copyMdBtn = document.createElement("button");
-copyMdBtn.type = "button";
-copyMdBtn.textContent = "MD";
-copyMdBtn.onclick = () => copySingle("![" + (img.title || "image") + "](" + img.full_url + ")");
-actionsEl.appendChild(copyUrlBtn);
-actionsEl.appendChild(copyMdBtn);
-body.appendChild(titleEl);
-body.appendChild(metaEl);
-body.appendChild(actionsEl);
-card.appendChild(thumbWrap);
-card.appendChild(body);
-grid.appendChild(card);
-});
-updateBulkBar();
+    const copyMdBtn = document.createElement("button");
+    copyMdBtn.type = "button";
+    copyMdBtn.textContent = "MD";
+    copyMdBtn.onclick = () => copySingle(`![${img.title || "image"}](${img.full_url})`);
+
+    actionsEl.appendChild(copyUrlBtn);
+    actionsEl.appendChild(copyMdBtn);
+
+    body.appendChild(titleEl);
+    body.appendChild(metaEl);
+    body.appendChild(actionsEl);
+
+    card.appendChild(thumbWrap);
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+
+  updateBulkBar();
 }
+
 function toggleSelect(id) {
-if (selectedIds.has(id)) {
-selectedIds.delete(id);
-} else {
-selectedIds.add(id);
+  if (selectedIds.has(id)) {
+    selectedIds.delete(id);
+  } else {
+    selectedIds.add(id);
+  }
+  renderGallery();
 }
-renderGallery();
-}
+
 function clearSelection() {
-selectedIds.clear();
-renderGallery();
+  selectedIds.clear();
+  renderGallery();
 }
+
 function updateBulkBar() {
-const bar = document.getElementById("bulkBar");
-const countEl = document.getElementById("selectedCount");
-if (!bar || !countEl) return;
-countEl.textContent = selectedIds.size;
-if (selectedIds.size > 0) {
-bar.classList.add("visible");
-} else {
-bar.classList.remove("visible");
+  const bar = document.getElementById("bulkBar");
+  const countEl = document.getElementById("selectedCount");
+  if (!bar || !countEl) return;
+  countEl.textContent = selectedIds.size;
+  if (selectedIds.size > 0) {
+    bar.classList.add("visible");
+  } else {
+    bar.classList.remove("visible");
+  }
 }
-}
+
 function copySingle(text) {
-navigator.clipboard.writeText(text).then(() => {
+  navigator.clipboard.writeText(text).then(() => {
 showToast("已複製圖片外連網址！");
 });
 }
@@ -364,12 +333,12 @@ let output = "";
 if (format === "url") {
 output = chosen.map(img => img.full_url).join("\n");
 } else if (format === "markdown") {
-output = chosen.map(img => "![" + (img.title || img.id) + "](" + img.full_url + ")").join("\n");
+output = chosen.map(img => ![${img.title || img.id}](${img.full_url})).join("\n");
 } else if (format === "html") {
-output = chosen.map(img => '<img src="' + img.full_url + '" alt="' + (img.title || img.id).replace(/"/g, "") + '" loading="lazy">').join("\n");
+output = chosen.map(img => <img src="${img.full_url}" alt="${(img.title || img.id).replace(/"/g, "")}" loading="lazy">).join("\n");
 }
 navigator.clipboard.writeText(output).then(() => {
-showToast("已成功批量複製 " + chosen.length + " 張圖片！");
+showToast(已成功批量複製 ${chosen.length} 張圖片！);
 });
 }
 function openLightbox(event, img) {
@@ -377,7 +346,7 @@ event.stopPropagation();
 const lb = document.getElementById("lightbox");
 if (!lb) return;
 document.getElementById("lightboxImg").src = img.full_url;
-document.getElementById("lightboxTitle").textContent = (img.title || img.id) + " (" + (img.album || "未分類") + ")";
+document.getElementById("lightboxTitle").textContent = ${img.title || img.id} (${img.album || "未分類"});
 document.getElementById("lightboxCopyBtn").onclick = () => copySingle(img.full_url);
 lb.classList.add("open");
 }
@@ -393,7 +362,6 @@ toast.textContent = msg;
 toast.classList.add("show");
 setTimeout(() => toast.classList.remove("show"), 2500);
 }
-// 綁定所有事件監聽
 const selectPageBtn = document.getElementById("selectPageBtn");
 if (selectPageBtn) {
 selectPageBtn.addEventListener("click", () => {
