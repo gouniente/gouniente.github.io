@@ -24,7 +24,7 @@ TARGET_ALBUM = os.environ.get("TARGET_ALBUM", "").strip()
 MAX_BATCH_SIZE = int(os.environ.get("MAX_BATCH_SIZE", "80"))
 
 DATA_FILE = "data/images.json"
-FLICKR_API_URL = "https://flickr.com"
+FLICKR_API_URL = "https://www.flickr.com"
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
