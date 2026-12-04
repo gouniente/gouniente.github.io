@@ -73,7 +73,9 @@ function setupSyncPanel() {
     const rawTarget = targetInput.value.trim();
 
     if (!rawTarget) {
-   return;
+      badge.style.display = "none";
+      triggerBtn.disabled = true;
+      return;
     }
 
     badge.style.display = "inline-block";
@@ -94,7 +96,8 @@ function setupSyncPanel() {
     }
   }
 
- localStorage.setItem("flickr_whitelist_salt", saltInput.value.trim());
+  saltInput.addEventListener("input", () => {
+    localStorage.setItem("flickr_whitelist_salt", saltInput.value.trim());
     validateInput();
   });
 
@@ -199,7 +202,8 @@ function renderGallery() {
 
   const filterStatus = document.getElementById("filterStatus");
   if (filterStatus) {
-
+    filterStatus.textContent = `符合條件共 ${filteredImages.length} 張（本頁顯示 ${pageItems.length} 張）`;
+  }
 
   const pageIndicator = document.getElementById("pageIndicator");
   if (pageIndicator) pageIndicator.textContent = `第 ${currentPage} / ${totalPages} 頁`;
@@ -268,7 +272,11 @@ function renderGallery() {
 
     const copyUrlBtn = document.createElement("button");
     copyUrlBtn.type = "button";
- copyMdBtn.type = "button";
+    copyUrlBtn.textContent = "複製網址";
+    copyUrlBtn.onclick = () => copySingle(img.full_url);
+
+    const copyMdBtn = document.createElement("button");
+    copyMdBtn.type = "button";
     copyMdBtn.textContent = "MD";
     copyMdBtn.onclick = () => copySingle(`![${img.title || "image"}](${img.full_url})`);
 
@@ -289,7 +297,10 @@ function renderGallery() {
 
 function toggleSelect(id) {
   if (selectedIds.has(id)) {
-
+    selectedIds.delete(id);
+  } else {
+    selectedIds.add(id);
+  }
   renderGallery();
 }
 
@@ -311,7 +322,10 @@ function updateBulkBar() {
 }
 
 function copySingle(text) {
-
+  navigator.clipboard.writeText(text)
+    .then(() => showToast("已複製圖片外連網址！"))
+    .catch(() => showToast("複製失敗，請檢查瀏覽器權限"));
+}
 
 function copySelected(format) {
   const chosen = allImages.filter(img => selectedIds.has(img.id));
