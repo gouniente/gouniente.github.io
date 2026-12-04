@@ -43,11 +43,11 @@ jobs:
           FLICKR_API_KEY: ${{ secrets.FLICKR_API_KEY }}
           B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
           B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
-          B2_BUCKET_NAME: ${{ secrets.B2_BUCKET_NAME }}
-          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
-          PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
           WHITELIST_SALT: ${{ secrets.WHITELIST_SALT }}
-          WORKER_PROXY_URL: ${{ secrets.WORKER_PROXY_URL }}
+          B2_BUCKET_NAME: ${{ vars.B2_BUCKET_NAME }}
+          B2_ENDPOINT: ${{ vars.B2_ENDPOINT }}
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+          WORKER_PROXY_URL: ${{ vars.WORKER_PROXY_URL }}
           TARGET_USER: ${{ inputs.target }}
           TARGET_ALBUM: ${{ inputs.album_target }}
           MAX_BATCH_SIZE: ${{ inputs.max_batch }}
