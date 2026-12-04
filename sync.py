@@ -26,8 +26,8 @@ def flickr_call(method, params):
         **params,
     }
     safe_params = "&".join(f"{k}={'***' if k == 'api_key' else v}" for k, v in payload.items())
-    print(f"📡 呼叫 Flickr API: https://flickr.com?{safe_params}")
-    resp = requests.get("https://flickr.com", params=payload, timeout=25)
+    print(f"📡 呼叫 Flickr API: https://api.flickr.com/services/rest/?{safe_params}")
+    resp = requests.get("https://api.flickr.com/services/rest/", params=payload, timeout=25)
     data = resp.json()
     if data.get("stat") != "ok":
         raise RuntimeError(f"Flickr API 錯誤 ({method}): {data.get('message')}")
@@ -62,7 +62,8 @@ def fetch_photos(nsid, album_id):
         while True:
             res = flickr_call("flickr.people.getPublicPhotos", {"user_id": nsid, "extras": extras, "per_page": 500, "page": page})
             photos.extend(res["photos"]["photo"])
-            if page >= int(res["photos"]["pages"]):
+            # 只要收集到的照片數已經超過單次上限，就不用繼續往後翻頁
+            if len(photos) >= MAX_BATCH or page >= int(res["photos"]["pages"]):
                 break
             page += 1
     return photos, title
