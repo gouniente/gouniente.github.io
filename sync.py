@@ -79,7 +79,7 @@ def upload_b2(s3, url, pid):
         img = img.convert("RGB")
     w, h = img.size
     buf = BytesIO()
-    img.save(buf, format="WEBP", quality=82, method=4)
+    img.save(buf, format="WEBP", quality=100, method=4)
     buf.seek(0)
     key = f"{pid}.webp"
     s3.put_object(Bucket=B2_BUCKET, Key=key, Body=buf, ContentType="image/webp", CacheControl="public, max-age=31536000")
