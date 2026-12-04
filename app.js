@@ -1,5 +1,5 @@
 // 等下一步建立好 Cloudflare Worker 後，將網址貼到這裡即可啟用網頁一鍵觸發
-const WORKER_URL = "";
+const WORKER_URL = "https://flickr-to-b2.gou-mail2.workers.dev";
 
 const PAGE_SIZE = 40;
 let allImages = [];
