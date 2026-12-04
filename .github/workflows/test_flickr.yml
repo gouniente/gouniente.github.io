@@ -2,19 +2,23 @@ name: Test Flickr Connection
 
 on:
   workflow_dispatch:
+    inputs:
+      test_url:
+        description: "貼上你要測試的完整網址（若包含 {key} 會自動替換為 Secret 的 API Key）"
+        required: true
+        default: "https://flickr.com{key}&user_id=83703647@N00&extras=url_n,url_k&per_page=3&page=1&format=json&nojsoncallback=1"
+        type: string
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: 1. 測試呼叫 Flickr REST API
+      - name: 檢查 Secret 長度並執行 curl 測試
         env:
           API_KEY: ${{ secrets.FLICKR_API_KEY }}
+          RAW_URL: ${{ inputs.test_url }}
         run: |
-          echo "=== HTTP 狀態與標頭 ==="
-          curl -s -i "https://flickr.com{API_KEY}&user_id=83703647%40N00&extras=url_n%2Curl_k&per_page=1&page=1&format=json&nojsoncallback=1" | head -n 30
-
-      - name: 2. 測試下載 Flickr 靜態圖片 (staticflickr)
-        run: |
-          echo "=== 測試圖片下載狀態 ==="
-          curl -s -I "https://staticflickr.com" | head -n 10
+          echo "FLICKR_API_KEY 字元長度：${#API_KEY}"
+          FINAL_URL="${RAW_URL//\{key\}/$API_KEY}"
+          echo "=== HTTP 狀態與前 40 行回應內容 ==="
+          curl -s -i "$FINAL_URL" | head -n 40
