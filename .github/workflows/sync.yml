@@ -9,12 +9,12 @@ on:
         default: "83703647@N00"
         type: string
       album_target:
-        description: "選填：特定相簿 ID 或網址（留空抓全部公開照）"
+        description: "選填：特定相簿 ID 或網址"
         required: false
         default: ""
         type: string
       max_batch:
-        description: "單次最多搬運張數（建議 80 以內防 429）"
+        description: "單次最多搬運張數"
         required: false
         default: "80"
         type: string
@@ -27,10 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 檢出倉庫程式碼
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: 設定 Python 環境
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: "pip"
@@ -46,6 +46,8 @@ jobs:
           B2_BUCKET_NAME: ${{ secrets.B2_BUCKET_NAME }}
           B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
           PUBLIC_BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
+          WHITELIST_SALT: ${{ secrets.WHITELIST_SALT }}
+          WORKER_PROXY_URL: ${{ secrets.WORKER_PROXY_URL }}
           TARGET_USER: ${{ inputs.target }}
           TARGET_ALBUM: ${{ inputs.album_target }}
           MAX_BATCH_SIZE: ${{ inputs.max_batch }}
