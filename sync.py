@@ -56,8 +56,8 @@ def flickr_api_call(method, params):
     except Exception:
         raise RuntimeError(f"Flickr API 回傳非 JSON (HTTP {resp.status_code}): {resp.text[:250]}")
 
-    if data.get("stat") != "ok":
-        raise RuntimeError(f"Flickr API 錯誤 ({method}): {data.get('message')}")
+       if data.get("stat") != "ok":
+        raise RuntimeError(f"API 回傳異常 ({method}): {json.dumps(data, ensure_ascii=False)}")
     return data
 
 def resolve_user_nsid(target):
