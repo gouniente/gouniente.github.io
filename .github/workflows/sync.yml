@@ -18,6 +18,11 @@ on:
         required: false
         default: "80"
         type: string
+      raw_urls:
+        description: "選填：直接圖片網址列表（換行、空白或逗號分隔；填入後將優先同步這些網址）"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -52,6 +57,7 @@ jobs:
           TARGET_USER: ${{ inputs.target }}
           TARGET_ALBUM: ${{ inputs.album_target }}
           MAX_BATCH_SIZE: ${{ inputs.max_batch }}
+          RAW_URLS: ${{ inputs.raw_urls }}
         run: python sync.py
 
       - name: 自動提交更新的 images.json
