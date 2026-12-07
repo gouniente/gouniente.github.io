@@ -7,6 +7,12 @@ let filteredImages = [];
 let currentPage = 1;
 const selectedIds = new Set();
 
+let currentMode = "b2";
+let previewImages = [];
+let previewPage = 1;
+let previewHasMore = false;
+const previewSelected = new Map();
+
 const MOCK_DATA = Array.from({ length: 12 }, (_, i) => {
   const num = 1000 + i;
   const day = String(i + 1).padStart(2, "0");
@@ -45,6 +51,7 @@ function setupSyncPanel() {
   const albumInput = document.getElementById("flickrAlbumInput");
   const badge = document.getElementById("whitelistStatusBadge");
   const triggerBtn = document.getElementById("triggerSyncBtn");
+  const fetchPreviewBtn = document.getElementById("fetchPreviewBtn");
 
   if (!saltInput || !targetInput || !badge || !triggerBtn) return;
 
@@ -75,6 +82,7 @@ function setupSyncPanel() {
     if (!rawTarget) {
       badge.style.display = "none";
       triggerBtn.disabled = true;
+      if (fetchPreviewBtn) fetchPreviewBtn.disabled = true;
       return;
     }
 
@@ -83,6 +91,7 @@ function setupSyncPanel() {
     if (!salt) {
       setBadge("warn", "⚠️ 請輸入通行 Salt Key（Worker 驗證用）");
       triggerBtn.disabled = true;
+      if (fetchPreviewBtn) fetchPreviewBtn.disabled = true;
       return;
     }
 
@@ -90,9 +99,11 @@ function setupSyncPanel() {
     if (isValidFormat) {
       setBadge("ok", "✅ 格式正確，可送出抓圖任務");
       triggerBtn.disabled = false;
+      if (fetchPreviewBtn) fetchPreviewBtn.disabled = false;
     } else {
       setBadge("err", "❌ 格式不符：請輸入 Flickr User ID（如 83703647@N00）或網址");
       triggerBtn.disabled = true;
+      if (fetchPreviewBtn) fetchPreviewBtn.disabled = true;
     }
   }
 
@@ -146,6 +157,20 @@ function setupSyncPanel() {
       triggerBtn.textContent = "送出抓圖任務";
       validateInput();
     }
+  });
+
+  if (fetchPreviewBtn) {
+    fetchPreviewBtn.addEventListener("click", async () => {
+      previewPage = 1;
+      previewImages = [];
+      previewSelected.clear();
+      switchMode("preview");
+      await fetchFlickrPreview(1);
+    });
+  }
+
+  document.getElementById("loadMorePreviewBtn")?.addEventListener("click", async () => {
+    await fetchFlickrPreview(previewPage + 1);
   });
 }
 
@@ -313,11 +338,201 @@ function updateBulkBar() {
   const bar = document.getElementById("bulkBar");
   const countEl = document.getElementById("selectedCount");
   if (!bar || !countEl) return;
-  countEl.textContent = selectedIds.size;
-  if (selectedIds.size > 0) {
+  const count = currentMode === "preview" ? previewSelected.size : selectedIds.size;
+  countEl.textContent = count;
+  if (count > 0) {
     bar.classList.add("visible");
   } else {
     bar.classList.remove("visible");
+  }
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById("tabB2Btn")?.classList.toggle("active", mode === "b2");
+  document.getElementById("tabPreviewBtn")?.classList.toggle("active", mode === "preview");
+
+  const paginationWrap = document.getElementById("paginationWrap");
+  const loadMoreWrap = document.getElementById("loadMoreWrap");
+  const b2Actions = document.getElementById("b2BulkActions");
+  const previewActions = document.getElementById("previewBulkActions");
+
+  if (mode === "b2") {
+    if (paginationWrap) paginationWrap.style.display = "flex";
+    if (loadMoreWrap) loadMoreWrap.style.display = "none";
+    if (b2Actions) b2Actions.style.display = "flex";
+    if (previewActions) previewActions.style.display = "none";
+    renderGallery();
+  } else {
+    if (paginationWrap) paginationWrap.style.display = "none";
+    if (loadMoreWrap) loadMoreWrap.style.display = previewHasMore ? "flex" : "none";
+    if (b2Actions) b2Actions.style.display = "none";
+    if (previewActions) previewActions.style.display = "flex";
+    renderPreviewGallery();
+  }
+  updateBulkBar();
+}
+
+async function fetchFlickrPreview(page = 1) {
+  const salt = document.getElementById("saltInput")?.value.trim() || "";
+  const target = document.getElementById("flickrTargetInput")?.value.trim() || "";
+  const albumTarget = document.getElementById("flickrAlbumInput")?.value.trim() || "";
+  const fetchBtn = document.getElementById("fetchPreviewBtn");
+  const loadMoreBtn = document.getElementById("loadMorePreviewBtn");
+  const statusEl = document.getElementById("filterStatus");
+
+  if (!WORKER_URL) {
+    alert("尚未設定 WORKER_URL");
+    return;
+  }
+
+  if (fetchBtn) { fetchBtn.disabled = true; fetchBtn.textContent = "載入預覽中..."; }
+  if (loadMoreBtn) { loadMoreBtn.disabled = true; loadMoreBtn.textContent = "載入中..."; }
+  if (statusEl && page === 1) statusEl.textContent = "正在從 Flickr 取得預覽小圖...";
+
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "list_flickr",
+        salt_key: salt,
+        target,
+        album_target: albumTarget,
+        page,
+        per_page: 40
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(`取得預覽失敗：${data.error || "Worker 尚未支援 list_flickr 或 Salt Key 錯誤"}`);
+      return;
+    }
+
+    const items = Array.isArray(data.items) ? data.items : [];
+    const existingIds = new Set(previewImages.map(x => x.id));
+    items.forEach(item => {
+      if (!existingIds.has(item.id)) previewImages.push(item);
+    });
+    previewPage = page;
+    previewHasMore = Boolean(data.has_more);
+    renderPreviewGallery();
+  } catch (err) {
+    alert("無法連線至 Worker 取得預覽清單，請檢查網路或 Worker 設定。");
+  } finally {
+    if (fetchBtn) { fetchBtn.disabled = false; fetchBtn.textContent = "🔍 取得預覽小圖"; }
+    if (loadMoreBtn) { loadMoreBtn.disabled = false; loadMoreBtn.textContent = "載入更多預覽小圖"; }
+  }
+}
+
+function renderPreviewGallery() {
+  if (currentMode !== "preview") return;
+  const grid = document.getElementById("galleryGrid");
+  const statusEl = document.getElementById("filterStatus");
+  const loadMoreWrap = document.getElementById("loadMoreWrap");
+  if (!grid) return;
+
+  if (statusEl) {
+    statusEl.textContent = `Flickr 預覽：已載入 ${previewImages.length} 張（可上下滑動並勾選轉存至 B2）`;
+  }
+  if (loadMoreWrap) {
+    loadMoreWrap.style.display = previewHasMore ? "flex" : "none";
+  }
+
+  grid.innerHTML = "";
+  if (previewImages.length === 0) {
+    grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 48px; color: var(--text-muted);">尚無預覽圖片，請在上方輸入帳號或相簿後點擊「🔍 取得預覽小圖」</div>`;
+    updateBulkBar();
+    return;
+  }
+
+  const syncedIds = new Set(allImages.map(x => x.id));
+  previewImages.forEach(img => {
+    const isSelected = previewSelected.has(img.id);
+    const isSynced = syncedIds.has(img.id);
+    const card = document.createElement("div");
+    card.className = `card${isSelected ? " selected" : ""}`;
+
+    card.innerHTML = `
+      <div class="thumb-wrap">
+        <div class="checkbox-overlay">
+          <input type="checkbox" ${isSelected ? "checked" : ""} />
+        </div>
+        <button class="preview-btn">🔍 預覽</button>
+        ${isSynced ? `<span class="badge-synced">已存在 B2</span>` : ""}
+        <img src="${img.thumb_url}" alt="${img.title || img.id}" loading="lazy" />
+      </div>
+      <div class="card-body">
+        <div class="card-title" title="${img.title || img.id}">${img.title || "(無標題)"}</div>
+        <div class="card-meta">
+          <span>ID: ${img.id}</span>
+          <span>${img.date_taken ? img.date_taken.slice(0, 10) : ""}</span>
+        </div>
+      </div>
+    `;
+
+    const checkbox = card.querySelector('input[type="checkbox"]');
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) previewSelected.set(img.id, img.full_url || img.thumb_url);
+      else previewSelected.delete(img.id);
+      card.classList.toggle("selected", checkbox.checked);
+      updateBulkBar();
+    });
+
+    card.querySelector(".thumb-wrap").addEventListener("click", (e) => {
+      if (e.target.closest(".checkbox-overlay") || e.target.closest(".preview-btn")) return;
+      checkbox.checked = !checkbox.checked;
+      checkbox.dispatchEvent(new Event("change"));
+    });
+
+    card.querySelector(".preview-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openLightbox(e, { title: img.title || img.id, full_url: img.full_url || img.thumb_url });
+    });
+
+    grid.appendChild(card);
+  });
+
+  updateBulkBar();
+}
+
+function selectAllPreview() {
+  previewImages.forEach(img => previewSelected.set(img.id, img.full_url || img.thumb_url));
+  renderPreviewGallery();
+}
+
+function clearPreviewSelection() {
+  previewSelected.clear();
+  renderPreviewGallery();
+}
+
+async function syncSelectedToB2() {
+  if (previewSelected.size === 0) return;
+  const salt = document.getElementById("saltInput")?.value.trim() || "";
+  const btn = document.getElementById("syncSelectedBtn");
+  if (!WORKER_URL) { alert("尚未設定 WORKER_URL"); return; }
+
+  const rawUrls = Array.from(previewSelected.values()).join("\n");
+  if (btn) { btn.disabled = true; btn.textContent = "送出中..."; }
+
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ salt_key: salt, raw_urls: rawUrls })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showToast(`🚀 已送出 ${previewSelected.size} 張圖片轉存至 B2！`);
+      previewSelected.clear();
+      renderPreviewGallery();
+    } else {
+      alert(`轉存失敗：${data.error || "Salt Key 錯誤或系統異常"}`);
+    }
+  } catch (err) {
+    alert("無法連線至觸發伺服器，請檢查網路或 WORKER_URL 設定。");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "🚀 轉存選取項目至 B2"; }
   }
 }
 

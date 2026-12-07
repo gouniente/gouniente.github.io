@@ -117,6 +117,15 @@
       z-index: 120; opacity: 0; transform: translateY(-10px); pointer-events: none; transition: all 0.2s ease;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
+    .mode-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .mode-tab { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; font-weight: 600; }
+    .mode-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .badge-synced {
+      position: absolute; bottom: 8px; right: 8px; z-index: 10; font-size: 0.72rem;
+      background: rgba(16, 185, 129, 0.88); color: #06281e; font-weight: 700;
+      padding: 2px 7px; border-radius: 6px;
+    }
+    .load-more-wrap { display: none; justify-content: center; margin-top: 24px; }
   </style>
 </head>
 <body>
@@ -145,32 +154,45 @@
              placeholder="必填：Flickr User ID (如 12345678@N00) 或帳號網址..." />
       <input type="text" id="flickrAlbumInput" style="flex: 0.8; min-width: 170px;"
              placeholder="選填：特定相簿 ID 或網址（留空抓全部）" />
+      <button class="primary" id="fetchPreviewBtn" disabled>🔍 取得預覽小圖</button>
       <button class="accent" id="triggerSyncBtn" disabled>送出抓圖任務</button>
       <span class="sync-status" id="whitelistStatusBadge"></span>
     </div>
   </header>
 
   <main>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabB2Btn" onclick="switchMode('b2')">📦 B2 已存圖庫</button>
+      <button class="mode-tab" id="tabPreviewBtn" onclick="switchMode('preview')">🔍 Flickr 預覽選取</button>
+    </div>
     <div class="status-bar">
       <div id="filterStatus">顯示 0 筆結果</div>
       <div id="dataSourceNote"></div>
     </div>
     <div class="grid" id="galleryGrid"></div>
-    <div class="pagination">
+    <div class="pagination" id="paginationWrap">
       <button id="prevPageBtn">← 上一頁</button>
       <span id="pageIndicator">第 1 / 1 頁</span>
       <button id="nextPageBtn">下一頁 →</button>
+    </div>
+    <div class="load-more-wrap" id="loadMoreWrap">
+      <button class="primary" id="loadMorePreviewBtn">載入更多預覽小圖</button>
     </div>
   </main>
 
   <div class="bulk-bar" id="bulkBar">
     <div class="bulk-inner">
       <div>已勾選 <strong id="selectedCount" style="color: var(--primary); font-size: 1.1rem;">0</strong> 張圖片</div>
-      <div class="bulk-actions">
+      <div class="bulk-actions" id="b2BulkActions">
         <button class="primary" onclick="copySelected('url')">📋 複製純網址（Plurk 貼圖）</button>
         <button onclick="copySelected('markdown')">複製 Markdown</button>
         <button onclick="copySelected('html')">複製 HTML &lt;img&gt;</button>
         <button class="danger" onclick="clearSelection()">取消全選</button>
+      </div>
+      <div class="bulk-actions" id="previewBulkActions" style="display: none;">
+        <button class="accent" id="syncSelectedBtn" onclick="syncSelectedToB2()">🚀 轉存選取項目至 B2</button>
+        <button onclick="selectAllPreview()">全選已載入</button>
+        <button class="danger" onclick="clearPreviewSelection()">取消全選</button>
       </div>
     </div>
   </div>
