@@ -1,0 +1,57 @@
+name: Check B2 & images.json Diff
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_backfill:
+        description: "是否將 B2 多出的圖片自動補寫回 data/images.json"
+        required: false
+        default: false
+        type: boolean
+      backfill_album:
+        description: "補錄圖片的相簿標籤"
+        required: false
+        default: "B2 補錄"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 檢出倉庫程式碼
+        uses: actions/checkout@v5
+
+      - name: 設定 Python 環境
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: 安裝依賴套件
+        run: pip install -r requirements.txt
+
+      - name: 檢查 B2 與 data/images.json 差異
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
+          B2_BUCKET_NAME: ${{ vars.B2_BUCKET_NAME }}
+          B2_ENDPOINT: ${{ vars.B2_ENDPOINT }}
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+          APPLY_BACKFILL: ${{ inputs.apply_backfill }}
+          BACKFILL_ALBUM: ${{ inputs.backfill_album }}
+        run: python reconcile_b2.py
+
+      - name: 提交補錄後的 images.json
+        run: |
+          git config --local user.email "github-actions[bot]@://github.com"
+          git config --local user.name "github-actions[bot]"
+          if [[ -n $(git status -s data/images.json) ]]; then
+            git add data/images.json
+            git commit -m "chore: backfill missing B2 images into images.json"
+            git push
+          else
+            echo "data/images.json 無變更，略過 commit"
+          fi
