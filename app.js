@@ -116,6 +116,11 @@ function setupSyncPanel() {
   validateInput();
 
   triggerBtn.addEventListener("click", async () => {
+    if (currentMode === "preview" && previewSelected.size > 0) {
+      await syncSelectedToB2();
+      return;
+    }
+
     const salt = saltInput.value.trim();
     const target = targetInput.value.trim();
     const albumTarget = albumInput ? albumInput.value.trim() : "";
@@ -510,6 +515,7 @@ async function syncSelectedToB2() {
   if (previewSelected.size === 0) return;
   const salt = document.getElementById("saltInput")?.value.trim() || "";
   const btn = document.getElementById("syncSelectedBtn");
+  if (!salt) { alert("請先輸入通行 Salt Key"); return; }
   if (!WORKER_URL) { alert("尚未設定 WORKER_URL"); return; }
 
   const rawUrls = Array.from(previewSelected.values()).join("\n");
