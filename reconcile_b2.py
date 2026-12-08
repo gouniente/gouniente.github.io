@@ -14,6 +14,7 @@ B2_ENDPOINT = os.environ.get("B2_ENDPOINT", "").strip()
 PUBLIC_URL = os.environ.get("PUBLIC_BASE_URL", "").strip().rstrip("/")
 
 APPLY_BACKFILL = os.environ.get("APPLY_BACKFILL", "false").strip().lower() == "true"
+DELETE_EXTRA_B2 = os.environ.get("DELETE_EXTRA_B2", "false").strip().lower() == "true"
 BACKFILL_ALBUM = os.environ.get("BACKFILL_ALBUM", "").strip() or "B2 補錄"
 DATA_FILE = "data/images.json"
 TZ_TAIPEI = timezone(timedelta(hours=8))
@@ -51,7 +52,30 @@ def read_image_size(s3, key):
         return 0, 0
 
 
-def format_summary(b2_count, json_count, skipped, missing_in_json, missing_in_b2, backfilled_count):
+def delete_b2_objects(s3, keys):
+    """批次刪除 B2 中指定的物件，回傳成功刪除筆數。"""
+    deleted = 0
+    for i in range(0, len(keys), 1000):
+        chunk = keys[i : i + 1000]
+        resp = s3.delete_objects(
+            Bucket=B2_BUCKET,
+            Delete={"Objects": [{"Key": k} for k in chunk], "Quiet": False},
+        )
+        deleted += len(resp.get("Deleted", []))
+        for err in resp.get("Errors", []):
+            print(f"⚠️ 刪除失敗 {err.get('Key')}: {err.get('Message')}")
+    return deleted
+
+
+def format_summary(
+    b2_count,
+    json_count,
+    skipped,
+    missing_in_json,
+    missing_in_b2,
+    backfilled_count,
+    deleted_count,
+):
     """產生可同時輸出至 console 與 GitHub Actions Summary 的報告文字。"""
     lines = [
         "## B2 與 data/images.json 差異檢查結果",
@@ -63,6 +87,8 @@ def format_summary(b2_count, json_count, skipped, missing_in_json, missing_in_b2
     ]
     if APPLY_BACKFILL:
         lines.append(f"- **本次補寫回 `images.json`**：{backfilled_count} 筆")
+    if DELETE_EXTRA_B2:
+        lines.append(f"- **本次從 B2 刪除多餘檔案**：{deleted_count} 筆")
 
     if missing_in_json:
         lines.extend(["", "### B2 多出的檔案（前 100 筆）"])
@@ -82,6 +108,9 @@ def format_summary(b2_count, json_count, skipped, missing_in_json, missing_in_b2
 
 
 def main():
+    if APPLY_BACKFILL and DELETE_EXTRA_B2:
+        raise ValueError("apply_backfill 與 delete_extra_b2 不能同時啟用，請擇一執行")
+
     existing = json.load(open(DATA_FILE, "r", encoding="utf-8")) if os.path.exists(DATA_FILE) else []
     json_ids = {item["id"] for item in existing if "id" in item}
 
@@ -104,6 +133,7 @@ def main():
     missing_in_b2 = sorted(json_ids - b2_ids)
 
     backfilled = []
+    deleted_count = 0
     if APPLY_BACKFILL and missing_in_json:
         for i, pid in enumerate(missing_in_json, 1):
             meta = b2_map[pid]
@@ -127,6 +157,11 @@ def main():
         os.makedirs(os.path.dirname(DATA_FILE), exist_ok=True)
         with open(DATA_FILE, "w", encoding="utf-8") as f:
             json.dump(backfilled + existing, f, ensure_ascii=False, indent=2)
+    elif DELETE_EXTRA_B2 and missing_in_json:
+        keys_to_delete = [b2_map[pid]["key"] for pid in missing_in_json]
+        print(f"🗑️ 準備從 B2 刪除 {len(keys_to_delete)} 個多餘檔案...")
+        deleted_count = delete_b2_objects(s3, keys_to_delete)
+        print(f"🗑️ 已刪除 {deleted_count} 個 B2 檔案")
 
     report = format_summary(
         b2_count=len(b2_map),
@@ -135,6 +170,7 @@ def main():
         missing_in_json=missing_in_json,
         missing_in_b2=missing_in_b2,
         backfilled_count=len(backfilled),
+        deleted_count=deleted_count,
     )
     print(report)
 

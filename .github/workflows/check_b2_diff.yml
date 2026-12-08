@@ -8,6 +8,11 @@ on:
         required: false
         default: false
         type: boolean
+      delete_extra_b2:
+        description: "是否刪除 B2 中多出且不在 data/images.json 內的檔案（注意：無法復原）"
+        required: false
+        default: false
+        type: boolean
       backfill_album:
         description: "補錄圖片的相簿標籤"
         required: false
@@ -41,6 +46,7 @@ jobs:
           B2_ENDPOINT: ${{ vars.B2_ENDPOINT }}
           PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
           APPLY_BACKFILL: ${{ inputs.apply_backfill }}
+          DELETE_EXTRA_B2: ${{ inputs.delete_extra_b2 }}
           BACKFILL_ALBUM: ${{ inputs.backfill_album }}
         run: python reconcile_b2.py
 
